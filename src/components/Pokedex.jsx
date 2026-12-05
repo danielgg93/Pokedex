@@ -6,7 +6,7 @@ export function Pokedex({
   const pages = Math.ceil(count / pageSize);
   const first = page * pageSize + 1;
   const last = Math.min((page + 1) * pageSize, count);
-  const showResults = !loading && !error;
+  const showResults = !loading && !error && count > 0;
 
   return (
     <section className="collection" aria-labelledby="results-title">
@@ -14,13 +14,13 @@ export function Pokedex({
         <h2 id="results-title" ref={titleRef} tabIndex={-1}>{query ? 'Search results' : 'All Pokémon'}</h2>
         {showResults && (
           <p role="status">
-            {query ? '1 Pokémon found' : `Showing ${first.toLocaleString()}–${last.toLocaleString()} of ${count.toLocaleString()}`}
+            Showing {first.toLocaleString()}–{last.toLocaleString()} of {count.toLocaleString()}{query && (count === 1 ? ' match' : ' matches')}
           </p>
         )}
       </header>
 
       {loading && <p className="notice" role="status">Loading Pokémon…</p>}
-      {error === 'missing' && (
+      {!loading && !error && count === 0 && (
         <div className="notice">
           <p role="status">No Pokémon found for “{query}”. Try a name or number.</p>
           <button className="button" onClick={onClear}>Browse all Pokémon</button>
@@ -37,7 +37,7 @@ export function Pokedex({
           {pokemon.map(entry => <Pokemon key={entry.id} pokemon={entry} />)}
         </ul>
       )}
-      {showResults && !query && pages > 1 && (
+      {showResults && pages > 1 && (
         <nav className="pagination" aria-label="Pokédex pages">
           <button className="button" disabled={page === 0} onClick={() => onPageChange(page - 1)}>
             Previous

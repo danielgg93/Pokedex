@@ -90,8 +90,6 @@ a { color: var(--accent); }
 
 .button:hover:not(:disabled) { border-color: var(--accent); background: #eef9f3; }
 .button:disabled { opacity: .48; cursor: default; }
-.button-primary { color: white; background: var(--accent); border-color: var(--accent); }
-.button-primary:hover:not(:disabled) { background: #0a4e3b; }
 .button-clear { background: transparent; }
 
 .collection { padding-block: 2.25rem; }
@@ -154,8 +152,6 @@ a { color: var(--accent); }
   .shell { width: calc(100% - 1.5rem); }
   .hero { margin-top: 1rem; }
   .hero-ball { right: -2rem; top: 37%; }
-  .search { display: grid; grid-template-columns: 1fr 1fr; }
-  .search input { grid-column: 1 / -1; }
   .pokemon-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; }
   .card-art { min-height: 7rem; }
   .card-art img { width: min(100%, 7rem); }

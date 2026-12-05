@@ -19,21 +19,26 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-test('browses pages and returns to the same page after clearing a search', async () => {
-  const entries = {
-    1: { id: 1, name: 'bulbasaur', sprites: {}, types: [] },
-    25: { id: 25, name: 'pikachu', sprites: {}, types: [] },
-  };
+test('filters names and numbers while typing and paginates both views', async () => {
+  const entries = Array.from({ length: 25 }, (_, index) => ({
+    id: index + 1,
+    name: index === 0 ? 'bulbasaur' : index === 24 ? 'pikachu' : `pokemon-${index + 1}`,
+    sprites: {},
+    types: [],
+  }));
 
   vi.stubGlobal('fetch', vi.fn(async address => {
     const url = new URL(address);
     if (url.searchParams.has('offset')) {
-      const id = Number(url.searchParams.get('offset')) + 1;
-      const results = [{ url: new URL(`${id}/`, url).href }];
-      return { ok: true, json: async () => ({ count: 25, results }) };
+      const offset = Number(url.searchParams.get('offset'));
+      const limit = Number(url.searchParams.get('limit'));
+      const results = entries.slice(offset, offset + limit).map(({ id, name }) => ({
+        name, url: new URL(`${id}/`, url).href,
+      }));
+      return { ok: true, json: async () => ({ count: entries.length, results }) };
     }
-    const key = url.pathname.split('/').filter(Boolean).at(-1);
-    const entry = entries[key === 'pikachu' ? 25 : key];
+    const id = Number(url.pathname.split('/').filter(Boolean).at(-1));
+    const entry = entries[id - 1];
     return entry ? { ok: true, json: async () => entry } : { ok: false, status: 404 };
   }));
 
@@ -56,12 +61,27 @@ test('browses pages and returns to the same page after clearing a search', async
       setValue.call(input, value);
       input.dispatchEvent(new Event('input', { bubbles: true }));
     });
-    await act(async () => container.querySelector('form').requestSubmit());
   }
 
+  await search('o');
+  expect(container.textContent).toContain('23 matches');
+
+  await search('p');
+  expect(container.textContent).toContain('24 matches');
+  expect(container.textContent).not.toContain('bulbasaur');
+
+  await search('a');
+  expect(container.textContent).toContain('2 matches');
+  expect(container.textContent).toContain('bulbasaur');
+
   await search(' PiKaChu ');
-  expect(container.textContent).toContain('1 Pokémon found');
+  expect(container.textContent).toContain('1 match');
   expect(container.textContent).toContain('pikachu');
+
+  await search('0');
+  expect(container.textContent).toContain('25 matches');
+  await act(async () => button('Next').click());
+  expect(container.textContent).toContain('Page 2 of 2');
 
   await search('#025');
   expect(fetch).toHaveBeenLastCalledWith('https://pokeapi.co/api/v2/pokemon/25/', expect.any(Object));
@@ -71,5 +91,5 @@ test('browses pages and returns to the same page after clearing a search', async
 
   await act(async () => button('Browse all Pokémon').click());
   expect(input.value).toBe('');
-  expect(container.textContent).toContain('Page 2 of 2');
+  expect(container.textContent).toContain('Page 1 of 2');
 });
