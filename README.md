@@ -1,6 +1,6 @@
 # Pokédex
 
-A responsive React app for exploring the PokéAPI catalog. Browse 24 Pokémon per page or search by name or number.
+A responsive React app for exploring the PokéAPI catalog. Browse 25 Pokémon per page or search by name or number.
 
 ## Run locally
 

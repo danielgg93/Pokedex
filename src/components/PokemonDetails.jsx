@@ -5,19 +5,34 @@ function label(name) {
   return name.replace(/-/g, ' ');
 }
 
-function Evolution({ stage, currentSpecies }) {
+function Evolution({ stage, currentId, onSelect }) {
+  const current = stage.profile?.pokemon.id === currentId;
+  const content = (
+    <>
+      {stage.sprite && <img src={stage.sprite} alt="" width="72" height="72" />}
+      <span>{label(stage.species.name)}</span>
+    </>
+  );
   return (
     <li className="evolution-step">
-      <div className="evolution-card" aria-current={stage.species.name === currentSpecies ? 'true' : undefined}>
-        {stage.sprite && <img src={stage.sprite} alt="" width="72" height="72" />}
-        <span>{label(stage.species.name)}</span>
-      </div>
+      {stage.profile ? (
+        <button
+          className="evolution-card"
+          type="button"
+          aria-current={current ? 'true' : undefined}
+          onClick={() => onSelect(stage.profile)}
+        >
+          {content}
+        </button>
+      ) : (
+        <div className="evolution-card">{content}</div>
+      )}
       {stage.evolves_to.length > 0 && (
         <>
           <span className="evolution-arrow" aria-hidden="true">→</span>
           <ul className="evolution-branches">
             {stage.evolves_to.map(next => (
-              <Evolution key={next.species.name} stage={next} currentSpecies={currentSpecies} />
+              <Evolution key={next.species.name} stage={next} currentId={currentId} onSelect={onSelect} />
             ))}
           </ul>
         </>
@@ -28,6 +43,8 @@ function Evolution({ stage, currentSpecies }) {
 
 export function PokemonDetails({ pokemon, onClose }) {
   const dialogRef = useRef(null);
+  const titleRef = useRef(null);
+  const [selectedProfile, setSelectedProfile] = useState(null);
   const [species, setSpecies] = useState(null);
   const [evolution, setEvolution] = useState(null);
   const [status, setStatus] = useState(pokemon.species ? 'loading' : 'unavailable');
@@ -65,16 +82,25 @@ export function PokemonDetails({ pokemon, onClose }) {
     return () => controller.abort();
   }, [pokemon]);
 
-  const { cries, height, id, name, sprites, types, weight } = pokemon;
+  const displayedPokemon = selectedProfile?.pokemon ?? pokemon;
+  const displayedSpecies = selectedProfile?.species ?? species;
+  const { cries, height, id, name, sprites, types = [], weight } = displayedPokemon;
+
+  function selectProfile(profile) {
+    if (profile.pokemon.id === id) return;
+    setSelectedProfile(profile);
+    titleRef.current.focus();
+    dialogRef.current.scrollTop = 0;
+  }
   const artwork = sprites.other?.['official-artwork']?.front_default || sprites.front_default;
-  const description = species?.flavor_text_entries?.find(entry => entry.language.name === 'en')?.flavor_text;
-  const genus = species?.genera?.find(entry => entry.language.name === 'en')?.genus;
+  const description = displayedSpecies?.flavor_text_entries?.find(entry => entry.language.name === 'en')?.flavor_text;
+  const genus = displayedSpecies?.genera?.find(entry => entry.language.name === 'en')?.genus;
   const cry = cries?.latest || cries?.legacy;
   const facts = [
     ['Height', height == null ? null : `${height / 10} m`],
     ['Weight', weight == null ? null : `${weight / 10} kg`],
-    ['Generation', species?.generation?.name.split('-').at(-1).toUpperCase()],
-    ['Habitat', species?.habitat && label(species.habitat.name)],
+    ['Generation', displayedSpecies?.generation?.name.split('-').at(-1).toUpperCase()],
+    ['Habitat', displayedSpecies?.habitat && label(displayedSpecies.habitat.name)],
   ].filter(([, value]) => value != null);
 
   return (
@@ -92,10 +118,15 @@ export function PokemonDetails({ pokemon, onClose }) {
           Close
         </button>
         <div className="details-hero">
+          {artwork && (
+            <div className="details-art">
+              <img src={artwork} alt={label(name)} width="350" height="350" />
+            </div>
+          )}
           <div className="details-copy">
             <header>
               <span className="details-number">#{String(id).padStart(3, '0')}</span>
-              <h2 id="pokemon-details-title">{label(name)}</h2>
+              <h2 id="pokemon-details-title" ref={titleRef} tabIndex={-1}>{label(name)}</h2>
               {genus && <p className="details-genus">{genus}</p>}
               <ul className="type-list" aria-label="Pokémon types">
                 {types.map(({ type }) => (
@@ -119,12 +150,6 @@ export function PokemonDetails({ pokemon, onClose }) {
               </div>
             )}
           </div>
-
-          {artwork && (
-            <div className="details-art">
-              <img src={artwork} alt={label(name)} width="350" height="350" />
-            </div>
-          )}
         </div>
 
         {status === 'loading' && <p className="evolution-status" role="status">Loading evolution details…</p>}
@@ -133,7 +158,7 @@ export function PokemonDetails({ pokemon, onClose }) {
           <section className="details-evolution">
             <h3>Evolution line</h3>
             <ul className="evolution-branches">
-              <Evolution stage={evolution} currentSpecies={pokemon.species.name} />
+              <Evolution stage={evolution} currentId={id} onSelect={selectProfile} />
             </ul>
           </section>
         )}
