@@ -1,21 +1,6 @@
-export function Searchbar({ input, onInputChange, onSearch }) {
-
-  function submit(event) {
-    event.preventDefault();
-    const value = input.trim().toLowerCase();
-    const query = /^#?\d+$/.test(value)
-      ? value.replace(/^#?0*(?=\d)/, '')
-      : value.replace(/\s+/g, '-');
-    onSearch(query);
-  }
-
-  function clear() {
-    onInputChange('');
-    onSearch('');
-  }
-
+export function Searchbar({ input, onInputChange }) {
   return (
-    <form className="search" role="search" onSubmit={submit}>
+    <div className="search" role="search">
       <label className="visually-hidden" htmlFor="pokemon-search">Pokémon name or number</label>
       <input
         id="pokemon-search"
@@ -25,8 +10,7 @@ export function Searchbar({ input, onInputChange, onSearch }) {
         value={input}
         onChange={event => onInputChange(event.target.value)}
       />
-      <button className="button button-primary" type="submit">Search</button>
-      <button className="button button-clear" type="button" onClick={clear}>Clear</button>
-    </form>
+      <button className="button button-clear" type="button" onClick={() => onInputChange('')}>Clear</button>
+    </div>
   );
 }

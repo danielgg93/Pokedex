@@ -2,17 +2,18 @@ import { useEffect, useRef, useState } from 'react';
 import { Navbar } from './components/Navbar';
 import { Pokedex } from './components/Pokedex';
 import { Searchbar } from './components/Searchbar';
-import { getPokemonPage, searchPokemon } from './services/pokemonService';
+import { getPokemonPage, searchPokemonPage } from './services/pokemonService';
 import './App.css';
 
 const PAGE_SIZE = 24;
+const normalizeQuery = value => value.trim().toLowerCase().replace(/^#(?=\d)/, '').replace(/\s+/g, '-');
 const initialResults = { pokemon: [], count: 0, error: null, loading: true };
 
 export default function App() {
   const resultsTitle = useRef(null);
   const [input, setInput] = useState('');
   const [page, setPage] = useState(0);
-  const [query, setQuery] = useState('');
+  const query = normalizeQuery(input);
   const [attempt, setAttempt] = useState(0);
   const [results, setResults] = useState(initialResults);
 
@@ -23,15 +24,15 @@ export default function App() {
     async function load() {
       try {
         const data = query
-          ? { pokemon: [await searchPokemon(query, signal)], count: 1 }
+          ? await searchPokemonPage(query, PAGE_SIZE, page * PAGE_SIZE, signal)
           : await getPokemonPage(PAGE_SIZE, page * PAGE_SIZE, signal);
         if (!signal.aborted) setResults({ ...initialResults, ...data, loading: false });
-      } catch (error) {
+      } catch {
         if (!signal.aborted) {
           setResults({
             ...initialResults,
             loading: false,
-            error: error.status === 404 && query ? 'missing' : 'network',
+            error: 'network',
           });
         }
       }
@@ -46,13 +47,13 @@ export default function App() {
     setAttempt(attempt => attempt + 1);
   }
 
-  function search(value) {
-    if (value === query) {
-      if (value) retry();
-      return;
+  function updateInput(value) {
+    setInput(value);
+    const nextQuery = normalizeQuery(value);
+    if (nextQuery !== query) {
+      setResults(initialResults);
+      setPage(0);
     }
-    setResults(initialResults);
-    setQuery(value);
   }
 
   function changePage(nextPage) {
@@ -69,7 +70,7 @@ export default function App() {
           <div className="hero-content">
             <h1 id="app-title">Pokédex</h1>
             <p>Explore Pokémon by name or national Pokédex number.</p>
-            <Searchbar input={input} onInputChange={setInput} onSearch={search} />
+            <Searchbar input={input} onInputChange={updateInput} />
           </div>
           <div className="hero-ball" aria-hidden="true" />
         </section>
@@ -81,10 +82,7 @@ export default function App() {
           pageSize={PAGE_SIZE}
           onPageChange={changePage}
           onRetry={retry}
-          onClear={() => {
-            setInput('');
-            search('');
-          }}
+          onClear={() => updateInput('')}
         />
       </main>
       <footer className="shell footer">Pokémon data provided by <a href="https://pokeapi.co/">PokéAPI</a>.</footer>
