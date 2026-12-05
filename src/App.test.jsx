@@ -105,19 +105,23 @@ test('filters names and numbers while typing and paginates both views', async ()
   expect(container.textContent).toContain('Page 1 of 2');
 });
 
-test('opens a card, shows species and evolution details, and closes the modal', async () => {
+test('opens a card, shows artwork and evolution sprites, and closes the modal', async () => {
   const api = 'https://pokeapi.co/api/v2';
   const pikachu = {
     id: 25,
     name: 'pikachu',
     height: 4,
     weight: 60,
-    sprites: {},
+    is_default: true,
+    sprites: {
+      front_default: 'https://example.com/pikachu-sprite.png',
+      other: { 'official-artwork': { front_default: 'https://example.com/pikachu-artwork.png' } },
+    },
     types: [{ type: { name: 'electric' } }],
     stats: [{ base_stat: 90, stat: { name: 'speed' } }],
     abilities: [{ ability: { name: 'static' } }],
     moves: [{ move: { name: 'thunder-shock' } }],
-    species: { url: `${api}/pokemon-species/25/` },
+    species: { name: 'pikachu', url: `${api}/pokemon-species/25/` },
   };
   const responses = {
     '/api/v2/pokemon/': { count: 1, results: [{ url: `${api}/pokemon/25/` }] },
@@ -129,10 +133,14 @@ test('opens a card, shows species and evolution details, and closes the modal', 
       ],
       evolution_chain: { url: `${api}/evolution-chain/10/` },
     },
+    '/api/v2/pokemon-species/26/': {
+      varieties: [{ is_default: true, pokemon: { url: `${api}/pokemon/26/` } }],
+    },
+    '/api/v2/pokemon/26/': { sprites: { front_default: 'https://example.com/raichu-sprite.png' } },
     '/api/v2/evolution-chain/10/': {
       chain: {
-        species: { name: 'pikachu' },
-        evolves_to: [{ species: { name: 'raichu' }, evolves_to: [] }],
+        species: { name: 'pikachu', url: `${api}/pokemon-species/25/` },
+        evolves_to: [{ species: { name: 'raichu', url: `${api}/pokemon-species/26/` }, evolves_to: [] }],
       },
     },
   };
@@ -151,10 +159,16 @@ test('opens a card, shows species and evolution details, and closes the modal', 
   expect(dialog.textContent).toContain('It stores electricity.');
   expect(dialog.textContent).not.toContain('Spanish text');
   expect(dialog.textContent).toContain('0.4 m');
-  expect(dialog.textContent).toContain('Speed90');
-  expect(dialog.textContent).toContain('static');
+  expect(dialog.querySelector('.details-art img').src).toContain('pikachu-artwork.png');
+  expect([...dialog.querySelectorAll('.evolution-card img')].map(img => img.src)).toEqual([
+    'https://example.com/pikachu-sprite.png',
+    'https://example.com/raichu-sprite.png',
+  ]);
+  expect(dialog.querySelector('.evolution-card[aria-current]').textContent).toContain('pikachu');
   expect(dialog.textContent).toContain('raichu');
-  expect(dialog.textContent).toContain('thunder shock');
+  for (const removed of ['Base stats', 'Abilities', 'Moves', 'Forms']) {
+    expect(dialog.textContent).not.toContain(removed);
+  }
 
   await act(async () => dialog.querySelector('.details-close').click());
   expect(container.querySelector('dialog')).toBeNull();

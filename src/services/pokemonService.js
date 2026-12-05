@@ -59,6 +59,33 @@ export function getPokemonSpecies(url, signal) {
   return fetchJson(url, signal);
 }
 
-export function getEvolutionChain(url, signal) {
-  return fetchJson(url, signal);
+export async function getEvolutionChain(url, currentPokemon, currentSpecies, signal) {
+  const { chain } = await fetchJson(url, signal);
+
+  async function getSprite(species) {
+    const isCurrentSpecies = species.url === currentPokemon.species.url;
+    if (isCurrentSpecies && currentPokemon.is_default && currentPokemon.sprites.front_default) {
+      return currentPokemon.sprites.front_default;
+    }
+
+    try {
+      const data = isCurrentSpecies ? currentSpecies : await getPokemonSpecies(species.url, signal);
+      const variety = data.varieties?.find(entry => entry.is_default);
+      if (!variety) return null;
+      const { sprites } = await fetchJson(variety.pokemon.url, signal);
+      return sprites.front_default || sprites.other?.['official-artwork']?.front_default;
+    } catch {
+      return null;
+    }
+  }
+
+  async function addSprites(stage) {
+    const [sprite, evolvesTo] = await Promise.all([
+      getSprite(stage.species),
+      Promise.all(stage.evolves_to.map(addSprites)),
+    ]);
+    return { ...stage, sprite, evolves_to: evolvesTo };
+  }
+
+  return addSprites(chain);
 }
