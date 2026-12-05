@@ -1,4 +1,4 @@
-export function Pokemon({ pokemon }) {
+export function Pokemon({ pokemon, onSelect }) {
   const { id, name, sprites, types } = pokemon;
   const displayName = name.replace(/-/g, ' ');
   const artwork = sprites.other?.['official-artwork']?.front_default;
@@ -16,7 +16,11 @@ export function Pokemon({ pokemon }) {
         )}
       </div>
       <div className="card-info">
-        <h3>{displayName}</h3>
+        <h3>
+          <button className="pokemon-card-button" type="button" onClick={() => onSelect(pokemon)}>
+            {displayName}
+          </button>
+        </h3>
         <ul className="type-list" aria-label="Pokémon types">
           {types.map(({ type }) => (
             <li key={type.name} className="type" data-type={type.name}>{type.name}</li>

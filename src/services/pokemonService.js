@@ -54,3 +54,11 @@ export async function getPokemonPage(limit, offset, signal) {
   const pokemon = await loadCards(results, signal);
   return { count, pokemon };
 }
+
+export function getPokemonSpecies(url, signal) {
+  return fetchJson(url, signal);
+}
+
+export function getEvolutionChain(url, signal) {
+  return fetchJson(url, signal);
+}

@@ -3,6 +3,17 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import App from './App';
 
+// jsdom exposes the dialog element without its native modal methods.
+if (!HTMLDialogElement.prototype.showModal) {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false;
+    this.dispatchEvent(new Event('close'));
+  };
+}
+
 let container;
 let root;
 
@@ -92,4 +103,59 @@ test('filters names and numbers while typing and paginates both views', async ()
   await act(async () => button('Browse all Pokémon').click());
   expect(input.value).toBe('');
   expect(container.textContent).toContain('Page 1 of 2');
+});
+
+test('opens a card, shows species and evolution details, and closes the modal', async () => {
+  const api = 'https://pokeapi.co/api/v2';
+  const pikachu = {
+    id: 25,
+    name: 'pikachu',
+    height: 4,
+    weight: 60,
+    sprites: {},
+    types: [{ type: { name: 'electric' } }],
+    stats: [{ base_stat: 90, stat: { name: 'speed' } }],
+    abilities: [{ ability: { name: 'static' } }],
+    moves: [{ move: { name: 'thunder-shock' } }],
+    species: { url: `${api}/pokemon-species/25/` },
+  };
+  const responses = {
+    '/api/v2/pokemon/': { count: 1, results: [{ url: `${api}/pokemon/25/` }] },
+    '/api/v2/pokemon/25/': pikachu,
+    '/api/v2/pokemon-species/25/': {
+      flavor_text_entries: [
+        { language: { name: 'es' }, flavor_text: 'Spanish text' },
+        { language: { name: 'en' }, flavor_text: 'It stores electricity.' },
+      ],
+      evolution_chain: { url: `${api}/evolution-chain/10/` },
+    },
+    '/api/v2/evolution-chain/10/': {
+      chain: {
+        species: { name: 'pikachu' },
+        evolves_to: [{ species: { name: 'raichu' }, evolves_to: [] }],
+      },
+    },
+  };
+  vi.stubGlobal('fetch', vi.fn(async url => ({
+    ok: true,
+    json: async () => responses[new URL(url).pathname],
+  })));
+
+  await act(async () => root.render(<App />));
+  const card = container.querySelector('.pokemon-card-button');
+  expect(card.textContent.trim()).toBe('pikachu');
+  await act(async () => card.click());
+
+  const dialog = container.querySelector('dialog');
+  expect(dialog.open).toBe(true);
+  expect(dialog.textContent).toContain('It stores electricity.');
+  expect(dialog.textContent).not.toContain('Spanish text');
+  expect(dialog.textContent).toContain('0.4 m');
+  expect(dialog.textContent).toContain('Speed90');
+  expect(dialog.textContent).toContain('static');
+  expect(dialog.textContent).toContain('raichu');
+  expect(dialog.textContent).toContain('thunder shock');
+
+  await act(async () => dialog.querySelector('.details-close').click());
+  expect(container.querySelector('dialog')).toBeNull();
 });

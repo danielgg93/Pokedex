@@ -1,8 +1,11 @@
+import { useState } from 'react';
 import { Pokemon } from './Pokemon';
+import { PokemonDetails } from './PokemonDetails';
 
 export function Pokedex({
   titleRef, pokemon, count, error, loading, query, page, pageSize, onPageChange, onRetry, onClear,
 }) {
+  const [selected, setSelected] = useState(null);
   const pages = Math.ceil(count / pageSize);
   const first = page * pageSize + 1;
   const last = Math.min((page + 1) * pageSize, count);
@@ -34,7 +37,7 @@ export function Pokedex({
       )}
       {showResults && (
         <ul className="pokemon-grid">
-          {pokemon.map(entry => <Pokemon key={entry.id} pokemon={entry} />)}
+          {pokemon.map(entry => <Pokemon key={entry.id} pokemon={entry} onSelect={setSelected} />)}
         </ul>
       )}
       {showResults && pages > 1 && (
@@ -48,6 +51,7 @@ export function Pokedex({
           </button>
         </nav>
       )}
+      {selected && <PokemonDetails pokemon={selected} onClose={() => setSelected(null)} />}
     </section>
   );
 }
