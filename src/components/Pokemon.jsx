@@ -1,33 +1,28 @@
-import React from 'react'
+export function Pokemon({ pokemon }) {
+  const { id, name, sprites, types } = pokemon;
+  const displayName = name.replace(/-/g, ' ');
+  const artwork = sprites.other?.['official-artwork']?.front_default;
+  const sprite = sprites.front_default;
+  const primaryType = types[0]?.type.name;
 
-export const Pokemon = ({pokemon}) => {
-    return(
-        <div className='pokemon-card'>
-            <div className='pokemon-img-container'>
-            <img src={pokemon.sprites.front_default} 
-            alt={pokemon.name}
-            className='pokemon-img'
-            />
-            </div>
-
-            <div className='card-body'>
-                <div className='card-top'>
-                <h3>{pokemon.name}</h3>
-                <div>#{pokemon.id}</div>
-                </div>
-
-                <div className='card-bottom'>
-                    <div className='pokemon-type'>
-                        {pokemon.types.map((type,idx)=>{
-                            return (
-                                <div className='pokemon-type-text' key={idx}>{type.type.name}</div>
-                            )
-                        })}
-                    </div>
-                    <div className='pokemon-favorite'>❤️</div>
-                </div>
-            </div>
-        </div>
-    )
-  
+  return (
+    <li className="pokemon-card">
+      <div className="card-art" data-type={primaryType}>
+        <span className="pokemon-number">#{String(id).padStart(3, '0')}</span>
+        {(artwork || sprite) ? (
+          <img src={artwork || sprite} alt="" width="150" height="150" loading="lazy" />
+        ) : (
+          <span className="missing-art">No artwork available</span>
+        )}
+      </div>
+      <div className="card-info">
+        <h3>{displayName}</h3>
+        <ul className="type-list" aria-label="Pokémon types">
+          {types.map(({ type }) => (
+            <li key={type.name} className="type" data-type={type.name}>{type.name}</li>
+          ))}
+        </ul>
+      </div>
+    </li>
+  );
 }

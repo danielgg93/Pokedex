@@ -1,19 +1,25 @@
+const POKEMON_URL = 'https://pokeapi.co/api/v2/pokemon';
 
-export const searchPokemon = async (pokeName) => {
-  const response = await fetch(`https://pokeapi.co/api/v2/pokemon/${pokeName}`);
-  const data = await response.json();
-  return data
+async function fetchJson(url, signal) {
+  const response = await fetch(url, { signal });
+  if (!response.ok) {
+    const error = new Error('Unable to load Pokémon data.');
+    error.status = response.status;
+    throw error;
+  }
+
+  return response.json();
 }
 
-
-export const getPokemons = async (limit=10,offset=0) => {
-  const response = await fetch(`https://pokeapi.co/api/v2/pokemon?limit=${limit}&offset=${offset}`);
-  const data = await response.json();
-  return data
+export function searchPokemon(query, signal) {
+  return fetchJson(`${POKEMON_URL}/${encodeURIComponent(query)}/`, signal);
 }
 
-export const getPokemonsData = async (url) => {
-  const response = await fetch(url);
-  const data = await response.json();
-  return data
+export async function getPokemonPage(limit, offset, signal) {
+  const { count, results } = await fetchJson(
+    `${POKEMON_URL}/?limit=${limit}&offset=${offset}`,
+    signal
+  );
+  const pokemon = await Promise.all(results.map(({ url }) => fetchJson(url, signal)));
+  return { count, pokemon };
 }

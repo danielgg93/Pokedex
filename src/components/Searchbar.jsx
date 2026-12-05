@@ -1,29 +1,32 @@
-import React, { useState } from 'react'
-import {searchPokemon} from '../services/pokemonService';
+export function Searchbar({ input, onInputChange, onSearch }) {
 
-export const Searchbar = () => {
-   
-    const [search, setsearch] = useState("")
-    const [pokemon, setPokemon] = useState("second")
-    
-    const onChange = (e) =>{
-        console.log(e.target.value)
-        setsearch(e.target.value);
-    }
+  function submit(event) {
+    event.preventDefault();
+    const value = input.trim().toLowerCase();
+    const query = /^#?\d+$/.test(value)
+      ? value.replace(/^#?0*(?=\d)/, '')
+      : value.replace(/\s+/g, '-');
+    onSearch(query);
+  }
 
-    const onClick = async () => {
-        const data = await searchPokemon(search);
-        setPokemon(data)
-    }
+  function clear() {
+    onInputChange('');
+    onSearch('');
+  }
+
   return (
-    <div className='searchbar-container'>
-        <div className='searchbar'>
-            <input placeholder='Buscar pokemon...'
-            onChange={onChange}/>
-        </div>
-        <div className='searchbar-btn'>
-            <button onClick={onClick} variant="dark">Buscar</button>
-        </div>
-    </div>
-  )
+    <form className="search" role="search" onSubmit={submit}>
+      <label className="visually-hidden" htmlFor="pokemon-search">Pokémon name or number</label>
+      <input
+        id="pokemon-search"
+        type="search"
+        placeholder="Try Pikachu or #025"
+        autoComplete="off"
+        value={input}
+        onChange={event => onInputChange(event.target.value)}
+      />
+      <button className="button button-primary" type="submit">Search</button>
+      <button className="button button-clear" type="button" onClick={clear}>Clear</button>
+    </form>
+  );
 }
