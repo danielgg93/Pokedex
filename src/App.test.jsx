@@ -31,7 +31,7 @@ afterEach(() => {
 });
 
 test('filters names and numbers while typing and paginates both views', async () => {
-  const entries = Array.from({ length: 25 }, (_, index) => ({
+  const entries = Array.from({ length: 26 }, (_, index) => ({
     id: index + 1,
     name: index === 0 ? 'bulbasaur' : index === 24 ? 'pikachu' : `pokemon-${index + 1}`,
     sprites: {},
@@ -60,6 +60,7 @@ test('filters names and numbers while typing and paginates both views', async ()
   await act(async () => root.render(<App />));
   expect(container.textContent).toContain('bulbasaur');
   expect(button('Previous').disabled).toBe(true);
+  expect(container.querySelectorAll('.pokemon-card')).toHaveLength(25);
 
   await act(async () => button('Next').click());
   expect(container.textContent).toContain('Page 2 of 2');
@@ -75,10 +76,10 @@ test('filters names and numbers while typing and paginates both views', async ()
   }
 
   await search('o');
-  expect(container.textContent).toContain('23 matches');
+  expect(container.textContent).toContain('24 matches');
 
   await search('p');
-  expect(container.textContent).toContain('24 matches');
+  expect(container.textContent).toContain('25 matches');
   expect(container.textContent).not.toContain('bulbasaur');
 
   await search('a');
@@ -90,8 +91,11 @@ test('filters names and numbers while typing and paginates both views', async ()
   expect(container.textContent).toContain('pikachu');
 
   await search('0');
-  expect(container.textContent).toContain('25 matches');
-  await act(async () => button('Next').click());
+  expect(container.textContent).toContain('26 matches');
+  await act(async () => {
+    container.querySelector('#pokedex-page').value = '2';
+    container.querySelector('.page-picker').requestSubmit();
+  });
   expect(container.textContent).toContain('Page 2 of 2');
 
   await search('#025');
@@ -105,7 +109,7 @@ test('filters names and numbers while typing and paginates both views', async ()
   expect(container.textContent).toContain('Page 1 of 2');
 });
 
-test('opens a card, shows artwork and evolution sprites, and closes the modal', async () => {
+test('opens a card, follows an evolution sprite, and closes the modal', async () => {
   const api = 'https://pokeapi.co/api/v2';
   const pikachu = {
     id: 25,
@@ -134,9 +138,14 @@ test('opens a card, shows artwork and evolution sprites, and closes the modal', 
       evolution_chain: { url: `${api}/evolution-chain/10/` },
     },
     '/api/v2/pokemon-species/26/': {
+      flavor_text_entries: [{ language: { name: 'en' }, flavor_text: 'Its tail discharges electricity.' }],
       varieties: [{ is_default: true, pokemon: { url: `${api}/pokemon/26/` } }],
     },
-    '/api/v2/pokemon/26/': { sprites: { front_default: 'https://example.com/raichu-sprite.png' } },
+    '/api/v2/pokemon/26/': {
+      id: 26, name: 'raichu', height: 8, weight: 300,
+      sprites: { front_default: 'https://example.com/raichu-sprite.png' },
+      types: [{ type: { name: 'electric' } }],
+    },
     '/api/v2/evolution-chain/10/': {
       chain: {
         species: { name: 'pikachu', url: `${api}/pokemon-species/25/` },
@@ -169,6 +178,16 @@ test('opens a card, shows artwork and evolution sprites, and closes the modal', 
   for (const removed of ['Base stats', 'Abilities', 'Moves', 'Forms']) {
     expect(dialog.textContent).not.toContain(removed);
   }
+
+  expect(dialog.querySelector('.details-hero').firstElementChild.className).toBe('details-art');
+  await act(async () => [...dialog.querySelectorAll('button.evolution-card')]
+    .find(button => button.textContent === 'raichu').click());
+  expect(dialog.open).toBe(true);
+  expect(dialog.querySelector('h2').textContent).toBe('raichu');
+  expect(dialog.querySelector('.details-art img').src).toContain('raichu-sprite.png');
+  expect(dialog.textContent).toContain('Its tail discharges electricity.');
+  expect(dialog.textContent).toContain('0.8 m');
+  expect(dialog.querySelector('.evolution-card[aria-current]').textContent).toBe('raichu');
 
   await act(async () => dialog.querySelector('.details-close').click());
   expect(container.querySelector('dialog')).toBeNull();

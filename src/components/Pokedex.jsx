@@ -42,13 +42,34 @@ export function Pokedex({
       )}
       {showResults && pages > 1 && (
         <nav className="pagination" aria-label="Pokédex pages">
-          <button className="button" disabled={page === 0} onClick={() => onPageChange(page - 1)}>
-            Previous
-          </button>
-          <span>Page {page + 1} of {pages}</span>
-          <button className="button" disabled={page + 1 >= pages} onClick={() => onPageChange(page + 1)}>
-            Next
-          </button>
+          <div className="pagination-steps">
+            <button className="button" disabled={page === 0} onClick={() => onPageChange(page - 1)}>
+              Previous
+            </button>
+            <span>Page {page + 1} of {pages}</span>
+            <button className="button" disabled={page + 1 >= pages} onClick={() => onPageChange(page + 1)}>
+              Next
+            </button>
+          </div>
+          <form
+            key={page}
+            className="page-picker"
+            onSubmit={event => {
+              event.preventDefault();
+              const nextPage = Number(new FormData(event.currentTarget).get('page')) - 1;
+              if (Number.isInteger(nextPage) && nextPage >= 0 && nextPage < pages && nextPage !== page) {
+                onPageChange(nextPage);
+              }
+            }}
+          >
+            <label htmlFor="pokedex-page">Go to page</label>
+            <select id="pokedex-page" name="page" defaultValue={page + 1}>
+              {Array.from({ length: pages }, (_, index) => (
+                <option key={index + 1} value={index + 1}>{index + 1}</option>
+              ))}
+            </select>
+            <button className="button" type="submit">Go</button>
+          </form>
         </nav>
       )}
       {selected && <PokemonDetails pokemon={selected} onClose={() => setSelected(null)} />}

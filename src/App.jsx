@@ -5,7 +5,7 @@ import { Searchbar } from './components/Searchbar';
 import { getPokemonPage, searchPokemonPage } from './services/pokemonService';
 import './App.css';
 
-const PAGE_SIZE = 24;
+const PAGE_SIZE = 25;
 const normalizeQuery = value => value.trim().toLowerCase().replace(/^#(?=\d)/, '').replace(/\s+/g, '-');
 const initialResults = { pokemon: [], count: 0, error: null, loading: true };
 
