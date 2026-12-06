@@ -21,6 +21,15 @@ a { color: var(--accent); }
 .site-header { border-bottom: 1px solid var(--line); }
 .brand { display: flex; align-items: center; gap: .65rem; min-height: 4rem; font-weight: 800; }
 
+.brand-credit {
+  margin-inline-start: auto;
+  color: var(--muted);
+  font-size: .875rem;
+  font-weight: 500;
+  text-align: end;
+}
+.brand-credit strong { color: var(--accent); }
+
 .brand-ball, .hero-ball {
   border: solid currentColor;
   border-radius: 50%;

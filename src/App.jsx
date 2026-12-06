@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Navbar } from './components/Navbar';
 import { Pokedex } from './components/Pokedex';
 import { Searchbar } from './components/Searchbar';
-import { getPokemonPage, searchPokemonPage } from './services/pokemonService';
+import { createPokemonPageCache, searchPokemonPage } from './services/pokemonService';
 import './App.css';
 
 const PAGE_SIZE = 25;
@@ -11,11 +11,14 @@ const initialResults = { pokemon: [], count: 0, error: null, loading: true };
 
 export default function App() {
   const resultsTitle = useRef(null);
+  const [pageCache] = useState(() => createPokemonPageCache(PAGE_SIZE));
   const [input, setInput] = useState('');
   const [page, setPage] = useState(0);
   const query = normalizeQuery(input);
   const [attempt, setAttempt] = useState(0);
   const [results, setResults] = useState(initialResults);
+
+  useEffect(() => () => pageCache.clear(), [pageCache]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -25,8 +28,13 @@ export default function App() {
       try {
         const data = query
           ? await searchPokemonPage(query, PAGE_SIZE, page * PAGE_SIZE, signal)
-          : await getPokemonPage(PAGE_SIZE, page * PAGE_SIZE, signal);
-        if (!signal.aborted) setResults({ ...initialResults, ...data, loading: false });
+          : await pageCache.load(page);
+        if (signal.aborted) return;
+        setResults({ ...initialResults, ...data, loading: false });
+        if (!query && (page + 1) * PAGE_SIZE < data.count) {
+          // Prefetch is optional. A later click can retry if it fails.
+          pageCache.load(page + 1).catch(() => {});
+        }
       } catch {
         if (!signal.aborted) {
           setResults({
@@ -40,7 +48,7 @@ export default function App() {
 
     load();
     return () => controller.abort();
-  }, [page, query, attempt]);
+  }, [page, query, attempt, pageCache]);
 
   function retry() {
     setResults(initialResults);
@@ -57,7 +65,8 @@ export default function App() {
   }
 
   function changePage(nextPage) {
-    setResults(initialResults);
+    const cached = query ? null : pageCache.read(nextPage);
+    setResults(cached ? { ...initialResults, ...cached, loading: false } : initialResults);
     setPage(nextPage);
     resultsTitle.current.focus();
   }

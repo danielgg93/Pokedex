@@ -49,10 +49,44 @@ export async function searchPokemonPage(query, limit, offset, signal) {
   return { count: matches.length, pokemon };
 }
 
-export async function getPokemonPage(limit, offset, signal) {
+async function getPokemonPage(limit, offset, signal) {
   const { count, results } = await readPage(limit, offset, signal);
   const pokemon = await loadCards(results, signal);
   return { count, pokemon };
+}
+
+export function createPokemonPageCache(pageSize) {
+  const pages = new Map();
+
+  return {
+    read(page) {
+      return pages.get(page)?.data;
+    },
+
+    load(page) {
+      const cached = pages.get(page);
+      if (cached) return cached.request;
+
+      const controller = new AbortController();
+      const entry = { controller };
+      entry.request = getPokemonPage(pageSize, page * pageSize, controller.signal)
+        .then(data => {
+          entry.data = data;
+          return data;
+        })
+        .catch(error => {
+          if (pages.get(page) === entry) pages.delete(page);
+          throw error;
+        });
+      pages.set(page, entry);
+      return entry.request;
+    },
+
+    clear() {
+      for (const { controller } of pages.values()) controller.abort();
+      pages.clear();
+    },
+  };
 }
 
 export function getPokemonSpecies(url, signal) {
