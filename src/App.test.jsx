@@ -61,10 +61,20 @@ test('filters names and numbers while typing and paginates both views', async ()
   expect(container.textContent).toContain('bulbasaur');
   expect(button('Previous').disabled).toBe(true);
   expect(container.querySelectorAll('.pokemon-card')).toHaveLength(25);
+  expect(container.querySelector('.brand-credit').textContent).toBe('Made by Daniel Gomez');
+  const pageRequests = offset => fetch.mock.calls.filter(([url]) => {
+    const params = new URL(url).searchParams;
+    return params.get('limit') === '25' && params.get('offset') === String(offset);
+  });
+  expect(pageRequests(25)).toHaveLength(1);
 
   await act(async () => button('Next').click());
   expect(container.textContent).toContain('Page 2 of 2');
   expect(button('Next').disabled).toBe(true);
+  expect(pageRequests(25)).toHaveLength(1);
+  await act(async () => button('Previous').click());
+  expect(container.querySelectorAll('.pokemon-card')).toHaveLength(25);
+  expect(pageRequests(0)).toHaveLength(1);
 
   const input = container.querySelector('input');
   const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
