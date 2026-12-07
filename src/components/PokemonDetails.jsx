@@ -1,3 +1,4 @@
+import { PokemonSprite } from './PokemonSprite';
 import { useEffect, useRef, useState } from 'react';
 import { buildEvolutionLine } from '../services/evolution';
 
@@ -17,7 +18,7 @@ function Evolution({ stage, currentId, onSelect }) {
         aria-current={current ? 'true' : undefined}
         onClick={() => onSelect(pokemon)}
       >
-        <img src={pokemon.sprites.front_default} alt="" width="72" height="72" />
+        <PokemonSprite sprites={pokemon.sprites} alt="" width="72" height="72" />
         <span>{label(pokemon.name)}</span>
       </button>
       {next.length > 0 && (
@@ -56,7 +57,6 @@ export function PokemonDetails({ pokemon, catalog, onClose }) {
     titleRef.current.focus({ preventScroll: true });
   }
 
-  const artwork = sprites.front_default;
   const facts = [
     ['Height', `${height / 10} m`],
     ['Weight', `${weight / 10} kg`],
@@ -79,9 +79,9 @@ export function PokemonDetails({ pokemon, catalog, onClose }) {
           Close
         </button>
         <div className="details-hero">
-          {artwork && (
+          {sprites.front_default && (
             <div className="details-art">
-              <img src={artwork} alt={label(name)} width="350" height="350" />
+              <PokemonSprite sprites={sprites} alt={label(name)} width="350" height="350" />
             </div>
           )}
           <div className="details-copy">
