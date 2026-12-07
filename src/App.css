@@ -362,6 +362,7 @@ button.evolution-card:hover { border-color: #344b5b; }
 .pokedex-screen .footer { flex-shrink: 0; padding: .35rem 0; font-size: .75rem; }
 .details-art img { width: min(100%, 13rem); image-rendering: pixelated; }
 .evolution-card img { image-rendering: pixelated; }
+.pokemon-sprite { display: contents; }
 
 @media (max-height: 570px) {
   .details-hero { padding-block: 2.75rem .5rem; }
