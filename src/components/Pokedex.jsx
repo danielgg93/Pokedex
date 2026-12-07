@@ -3,7 +3,7 @@ import { Pokemon } from './Pokemon';
 import { PokemonDetails } from './PokemonDetails';
 
 export function Pokedex({
-  titleRef, pokemon, count, error, loading, query, page, pageSize, onPageChange, onRetry, onClear,
+  titleRef, pokemon, catalog, columns, count, error, loading, query, page, pageSize, onPageChange, onRetry, onClear,
 }) {
   const [selected, setSelected] = useState(null);
   const pages = Math.ceil(count / pageSize);
@@ -14,7 +14,7 @@ export function Pokedex({
   return (
     <section className="collection" aria-labelledby="results-title">
       <header className="section-heading">
-        <h2 id="results-title" ref={titleRef} tabIndex={-1}>{query ? 'Search results' : 'All Pokémon'}</h2>
+        <h2 id="results-title" ref={titleRef} tabIndex={-1}>{query ? 'Search results' : 'Kanto Pokédex'}</h2>
         {showResults && (
           <p role="status">
             Showing {first.toLocaleString()}–{last.toLocaleString()} of {count.toLocaleString()}{query && (count === 1 ? ' match' : ' matches')}
@@ -36,7 +36,7 @@ export function Pokedex({
         </div>
       )}
       {showResults && (
-        <ul className="pokemon-grid">
+        <ul className="pokemon-grid" style={{ '--columns': columns }}>
           {pokemon.map(entry => <Pokemon key={entry.id} pokemon={entry} onSelect={setSelected} />)}
         </ul>
       )}
@@ -72,7 +72,7 @@ export function Pokedex({
           </form>
         </nav>
       )}
-      {selected && <PokemonDetails pokemon={selected} onClose={() => setSelected(null)} />}
+      {selected && <PokemonDetails pokemon={selected} catalog={catalog} onClose={() => setSelected(null)} />}
     </section>
   );
 }
