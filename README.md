@@ -1,6 +1,10 @@
 # Pokédex
 
-A responsive React app for exploring the PokéAPI catalog. Browse 25 Pokémon per page or search by name or number.
+A responsive React app for exploring the original 151 Pokémon. The grid adjusts the page size to the viewport. Search by name or National Pokédex number.
+
+[Live demo](https://danielgg93.github.io/Pokedex/)
+
+The app loads one same-origin catalog with Kanto profiles, PokéAPI pixel sprites, and evolution relationships. Search, paging, and details use the loaded catalog.
 
 ## Run locally
 
