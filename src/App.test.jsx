@@ -20,6 +20,8 @@ let root;
 
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  vi.stubGlobal('innerWidth', 1440);
+  vi.stubGlobal('innerHeight', 900);
   container = document.createElement('div');
   document.body.append(container);
   root = createRoot(container);
@@ -41,14 +43,14 @@ test('loads Kanto once and reuses it for browsing, search, and evolution details
 
   await act(async () => root.render(<App />));
   expect(catalog.map(({ id }) => id)).toEqual(Array.from({ length: 151 }, (_, index) => index + 1));
-  expect(container.querySelectorAll('.pokemon-card')).toHaveLength(18);
+  expect(container.querySelectorAll('.pokemon-card')).toHaveLength(54);
   expect(container.querySelector('.brand-credit').textContent).toBe('Made by Daniel Gomez');
   expect(button('Previous').disabled).toBe(true);
 
   await act(async () => button('Next').click());
-  expect(container.textContent).toContain('Page 2 of 9');
+  expect(container.textContent).toContain('Page 2 of 3');
   await act(async () => {
-    container.querySelector('#pokedex-page').value = '9';
+    container.querySelector('#pokedex-page').value = '3';
     container.querySelector('.page-picker').requestSubmit();
   });
   expect(button('Next').disabled).toBe(true);
@@ -82,6 +84,6 @@ test('loads Kanto once and reuses it for browsing, search, and evolution details
   expect(container.textContent).toContain('No Pokémon found');
   await act(async () => button('Browse all Pokémon').click());
   expect(input.value).toBe('');
-  expect(container.textContent).toContain('Page 1 of 9');
+  expect(container.textContent).toContain('Page 1 of 3');
   expect(request).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/kanto\.json$/));
 });
