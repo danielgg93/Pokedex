@@ -3,8 +3,10 @@ import { useEffect, useState } from 'react';
 function measureGrid() {
   const width = window.innerWidth;
   const height = window.innerHeight;
-  const columns = width < 600 ? 2 : width < 900 ? 4 : 6;
-  const rows = height < 570 ? 1 : height < 740 ? 2 : 3;
+  // Leave room for the header, search, captions, footer, and wrapped pagination.
+  const horizontalInset = Math.min(64, Math.max(16, width * 0.04));
+  const columns = Math.max(1, Math.floor((width - horizontalInset) / 145));
+  const rows = Math.max(1, Math.floor((height - 206) / 106));
   return { columns, rows };
 }
 
