@@ -1,16 +1,16 @@
+import { PokemonSprite } from './PokemonSprite';
+
 export function Pokemon({ pokemon, onSelect }) {
   const { id, name, sprites, types } = pokemon;
   const displayName = name.replace(/-/g, ' ');
-  const artwork = sprites.other?.['official-artwork']?.front_default;
-  const sprite = sprites.front_default;
   const primaryType = types[0]?.type.name;
 
   return (
     <li className="pokemon-card">
       <div className="card-art" data-type={primaryType}>
         <span className="pokemon-number">#{String(id).padStart(3, '0')}</span>
-        {(artwork || sprite) ? (
-          <img src={artwork || sprite} alt="" width="150" height="150" loading="lazy" />
+        {sprites.front_default ? (
+          <PokemonSprite sprites={sprites} alt="" width="150" height="150" loading="lazy" />
         ) : (
           <span className="missing-art">No artwork available</span>
         )}
